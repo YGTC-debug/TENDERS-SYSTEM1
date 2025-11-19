@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>متابعة المناقصات</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .card {
+      background: #fff;
+      padding: 15px 20px;
+      margin-bottom: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    .card h2 {
+      margin-top: 0;
+      font-size: 18px;
+      margin-bottom: 10px;
+    }
+    form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px 15px;
+      align-items: flex-end;
+    }
+    label {
+      font-size: 13px;
+      display: block;
+      margin-bottom: 4px;
+    }
+    input, select, textarea {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 6px 8px;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+      font-size: 13px;
+    }
+    textarea {
+      min-height: 70px;
+      resize: vertical;
+    }
+    button {
+      padding: 8px 14px;
+      border-radius: 4px;
+      border: none;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .btn-primary {
+      background: #007bff;
+      color: #fff;
+    }
+    .btn-danger {
+      background: #dc3545;
+      color: #fff;
+    }
+    .btn-secondary {
+      background: #6c757d;
+      color: #fff;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 6px 8px;
+      text-align: right;
+      vertical-align: top;
+    }
+    th {
+      background: #eee;
+    }
+    .actions button {
+      margin-left: 5px;
+      margin-right: 0;
+      margin-bottom: 3px;
+    }
+    .filters {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .filters > div {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 13px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 11px;
+      border: 1px solid #ccc;
+      margin-left: 2px;
+    }
+    .badge-done {
+      border-color: #28a745;
+    }
+    .badge-pending {
+      border-color: #ffc107;
+    }
+    .small {
+      font-size: 12px;
+      color: #555;
+    }
+    .checklist-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .top-bar {
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:10px;
+      margin-bottom:10px;
+      flex-wrap:wrap;
+    }
+  </style>
+  <script>
+    (function() {
+      const KEY = 'tenders-auth-v1';
+      if (localStorage.getItem(KEY) !== 'ok') {
+        window.location.href = 'index.html';
+      }
+    })();
+  </script>
+</head>
+<body>
+  <div class="container">
+    <div class="top-bar">
+      <h1>متابعة المناقصات</h1>
+      <button class="btn-secondary" onclick="logout()">تسجيل خروج</button>
+    </div>
+
+    <!-- نموذج إضافة/تعديل مناقصة -->
+    <div class="card">
+      <h2 id="form-title">إضافة مناقصة جديدة</h2>
+      <form id="tender-form">
+        <input type="hidden" id="tender-id" />
+
+        <div style="grid-column: 1 / -1;">
+          <label for="title">عنوان المناقصة</label>
+          <textarea id="title" placeholder="اكتب عنوان المناقصة بشكل واضح ومختصر..."></textarea>
+        </div>
+
+        <div>
+          <label for="announce_date">تاريخ الإعلان</label>
+          <input type="date" id="announce_date" />
+        </div>
+
+        <div>
+          <label for="org">الجهة</label>
+          <input type="text" id="org" placeholder="مثال: IOM, UNHCR" />
+        </div>
+
+        <div>
+          <label for="date">تاريخ الإغلاق</label>
+          <input type="date" id="date" />
+        </div>
+
+        <div>
+          <label for="time">الوقت</label>
+          <input type="time" id="time" />
+        </div>
+
+        <div>
+          <label for="duration">مدة التنفيذ (أيام)</label>
+          <input type="number" id="duration" placeholder="مثال: 90" />
+        </div>
+
+        <div>
+          <label for="guarantee">الضمان الابتدائي</label>
+          <input type="text" id="guarantee" placeholder="مثال: 2.5% باليورو" />
+        </div>
+
+        <div>
+          <label for="status">الحالة</label>
+          <select id="status">
+            <option value="مفتوحة">مفتوحة</option>
+            <option value="تم التمديد">تم التمديد</option>
+            <option value="جاري العمل عليها">جاري العمل عليها</option>
+            <option value="تم التقديم">تم التقديم</option>
+            <option value="تأجلت">تأجلت</option>
+            <option value="لم يتم التقديم">لم يتم التقديم</option>
+            <option value="مغلقة">مغلقة</option>
+            <option value="تم الترسية">تم الترسية</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="samples">عينات مطلوبة؟</label>
+          <select id="samples">
+            <option value="لا">لا</option>
+            <option value="نعم">نعم</option>
+          </select>
+        </div>
+
+        <div style="grid-column: 1 / -1;">
+          <label for="notes">ملاحظات</label>
+          <textarea id="notes" placeholder="أسباب عدم التقديم، شروط خاصة، أو أي ملاحظات أخرى..."></textarea>
+        </div>
+
+        <div style="grid-column: 1 / -1; display: flex; gap: 10px; justify-content: flex-start;">
+          <button type="submit" class="btn-primary">حفظ</button>
+          <button type="button" class="btn-secondary" id="reset-form">إفراغ النموذج</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- الفلاتر والتقرير -->
+    <div class="card">
+      <div class="filters">
+        <div>
+          <span>فلتر حسب الحالة:</span>
+          <select id="filter-status">
+            <option value="">الكل</option>
+            <option value="مفتوحة">مفتوحة</option>
+            <option value="تم التمديد">تم التمديد</option>
+            <option value="جاري العمل عليها">جاري العمل عليها</option>
+            <option value="تم التقديم">تم التقديم</option>
+            <option value="تأجلت">تأجلت</option>
+            <option value="لم يتم التقديم">لم يتم التقديم</option>
+            <option value="مغلقة">مغلقة</option>
+            <option value="تم الترسية">تم الترسية</option>
+          </select>
+        </div>
+        <div>
+          <span>بحث بالعنوان / الجهة:</span>
+          <input type="text" id="search-text" placeholder="اكتب جزء من عنوان المناقصة أو الجهة..." />
+        </div>
+        <div>
+          <button type="button" class="btn-secondary" id="clear-filters">مسح الفلاتر</button>
+        </div>
+        <div>
+          <button type="button" class="btn-primary" id="daily-report">تقرير اليوم</button>
+        </div>
+      </div>
+
+      <!-- جدول عرض المناقصات -->
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>الجهة</th>
+              <th>عنوان المناقصة</th>
+              <th>تاريخ الإعلان</th>
+              <th>تاريخ الإغلاق</th>
+              <th>الوقت</th>
+              <th>المدة (يوم)</th>
+              <th>الضمان</th>
+              <th>الحالة</th>
+              <th>عينات</th>
+              <th>ملاحظات</th>
+              <th>إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="tenders-body">
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- تشيك ليست لكل مناقصة -->
+    <div class="card" id="checklist-card">
+      <div class="checklist-header">
+        <h2>التشيك ليست للمناقصة</h2>
+        <div class="small" id="checklist-tender-title">لم يتم اختيار مناقصة بعد</div>
+      </div>
+
+      <form id="checklist-form" style="margin-top:10px; margin-bottom:10px;">
+        <div>
+          <label for="cl-section">الجزء</label>
+          <select id="cl-section">
+            <option value="الملف الفني">الملف الفني</option>
+            <option value="الملف المالي">الملف المالي</option>
+            <option value="أخرى">أخرى</option>
+          </select>
+        </div>
+        <div>
+          <label for="cl-title">البند / المهمة</label>
+          <input type="text" id="cl-title" placeholder="مثال: تجهيز العرض الفني، مراجعة المواصفات..." />
+        </div>
+        <div>
+          <label for="cl-owners">المسؤولون عن البند</label>
+          <input type="text" id="cl-owners" placeholder="مثال: أحمد، محمد..." />
+        </div>
+        <div>
+          <label for="cl-status">الحالة</label>
+          <select id="cl-status">
+            <option value="قيد العمل">قيد العمل</option>
+            <option value="مكتمل">مكتمل</option>
+            <option value="لم يبدأ">لم يبدأ</option>
+          </select>
+        </div>
+        <div style="display:flex; align-items:flex-end;">
+          <button type="submit" class="btn-primary">إضافة بند</button>
+        </div>
+      </form>
+
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>الجزء</th>
+              <th>البند</th>
+              <th>المسؤولون</th>
+              <th>الحالة</th>
+              <th>تم؟</th>
+              <th>إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="checklist-body">
+          </tbody>
+        </table>
+      </div>
+      <div class="small" style="margin-top:8px;">
+        ملاحظة: التشيك ليست مرتبطة بكل مناقصة على حدة، اختر "تشيك ليست" من جدول المناقصات لعرض البنود الخاصة بها.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'tenders-data-v1';
+    const CHECKLIST_KEY = 'tender-checklists-v1';
+    let currentChecklistTenderId = null;
+
+    function logout() {
+      localStorage.removeItem('tenders-auth-v1');
+      window.location.href = 'index.html';
+    }
+
+    function loadTenders() {
+      const data = localStorage.getItem(STORAGE_KEY);
+      return data ? JSON.parse(data) : [];
+    }
+
+    function saveTenders(tenders) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tenders));
+    }
+
+    function loadChecklists() {
+      const data = localStorage.getItem(CHECKLIST_KEY);
+      return data ? JSON.parse(data) : {};
+    }
+
+    function saveChecklists(obj) {
+      localStorage.setItem(CHECKLIST_KEY, JSON.stringify(obj));
+    }
+
+    function getYearMonth(dateStr) {
+      if (!dateStr || dateStr.length < 7) return '';
+      return dateStr.slice(0, 7);
+    }
+
+    function parseSerial(serial) {
+      const n = parseInt(serial, 10);
+      return isNaN(n) ? 0 : n;
+    }
+
+    function generateSerialForMonth(dateStr, tenders, excludeId) {
+      const ym = getYearMonth(dateStr);
+      if (!ym) return '';
+      let maxSerial = 0;
+      tenders.forEach(t => {
+        if (t.id === excludeId) return;
+        if (getYearMonth(t.date || '') === ym) {
+          const s = parseSerial(t.serial);
+          if (s > maxSerial) maxSerial = s;
+        }
+      });
+      return String(maxSerial + 1);
+    }
+
+    function getFilteredTenders() {
+      const tenders = loadTenders();
+      const filterStatus = document.getElementById('filter-status').value;
+      const searchText = document.getElementById('search-text').value.toLowerCase();
+
+      return tenders.filter(t => {
+        let ok = true;
+        if (filterStatus && t.status !== filterStatus) ok = false;
+        if (searchText) {
+          const text = ((t.org || '') + ' ' + (t.title || '')).toLowerCase();
+          if (!text.includes(searchText)) ok = false;
+        }
+        return ok;
+      });
+    }
+
+    function renderTenders() {
+      const tbody = document.getElementById('tenders-body');
+      tbody.innerHTML = '';
+
+      const filtered = getFilteredTenders();
+      const checklists = loadChecklists();
+
+      filtered.forEach((tender) => {
+        const tr = document.createElement('tr');
+
+        const closeBtn = tender.status === 'مفتوحة'
+          ? `<button class="btn-primary" data-action="close" data-id="${tender.id}">إغلاق</button>`
+          : '';
+
+        const clArr = checklists[tender.id] || [];
+        const doneCount = clArr.filter(i => i.done).length;
+        const totalCount = clArr.length;
+        let checklistInfo = '';
+        if (totalCount > 0) {
+          checklistInfo = `<span class="badge badge-${doneCount === totalCount ? 'done' : 'pending'}">
+            تشيك ليست: ${doneCount}/${totalCount}
+          </span>`;
+        } else {
+          checklistInfo = '<span class="badge">لا يوجد تشيك ليست</span>';
+        }
+
+        tr.innerHTML = `
+          <td>${tender.serial || ''}</td>
+          <td>${tender.org || ''}</td>
+          <td>${(tender.title || '').replace(/\n/g, '<br>')}</td>
+          <td>${tender.announce_date || ''}</td>
+          <td>${tender.date || ''}</td>
+          <td>${tender.time || ''}</td>
+          <td>${tender.duration || ''}</td>
+          <td>${tender.guarantee || ''}</td>
+          <td>${tender.status || ''}</td>
+          <td>${tender.samples || ''}</td>
+          <td>${tender.notes || ''}</td>
+          <td class="actions">
+            ${closeBtn}
+            <button class="btn-secondary" data-action="edit" data-id="${tender.id}">تعديل</button>
+            <button class="btn-danger" data-action="delete" data-id="${tender.id}">حذف</button>
+            <button class="btn-secondary" data-action="checklist" data-id="${tender.id}">تشيك ليست</button>
+            <div class="small">${checklistInfo}</div>
+          </td>
+        `;
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    function resetForm() {
+      document.getElementById('tender-id').value = '';
+      document.getElementById('title').value = '';
+      document.getElementById('announce_date').value = '';
+      document.getElementById('org').value = '';
+      document.getElementById('date').value = '';
+      document.getElementById('time').value = '';
+      document.getElementById('duration').value = '';
+      document.getElementById('guarantee').value = '';
+      document.getElementById('status').value = 'مفتوحة';
+      document.getElementById('samples').value = 'لا';
+      document.getElementById('notes').value = '';
+      document.getElementById('form-title').textContent = 'إضافة مناقصة جديدة';
+    }
+
+    document.getElementById('tender-form').addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      const id = document.getElementById('tender-id').value || Date.now().toString();
+      const title = document.getElementById('title').value.trim();
+      const announce_date = document.getElementById('announce_date').value;
+      const org = document.getElementById('org').value.trim();
+      const date = document.getElementById('date').value;
+      const time = document.getElementById('time').value;
+      const duration = document.getElementById('duration').value;
+      const guarantee = document.getElementById('guarantee').value.trim();
+      const status = document.getElementById('status').value;
+      const samples = document.getElementById('samples').value;
+      const notes = document.getElementById('notes').value.trim();
+
+      let tenders = loadTenders();
+      const existingIndex = tenders.findIndex(t => t.id === id);
+
+      let serial = '';
+      if (existingIndex >= 0) {
+        const oldTender = tenders[existingIndex];
+        if (getYearMonth(oldTender.date) === getYearMonth(date)) {
+          serial = oldTender.serial;
+        } else {
+          serial = generateSerialForMonth(date, tenders, id);
+        }
+      } else {
+        serial = generateSerialForMonth(date, tenders, null);
+      }
+
+      const tender = {
+        id, serial, title, announce_date, org, date, time,
+        duration, guarantee, status, samples, notes
+      };
+
+      if (existingIndex >= 0) tenders[existingIndex] = tender;
+      else tenders.push(tender);
+
+      saveTenders(tenders);
+      renderTenders();
+      resetForm();
+    });
+
+    document.getElementById('reset-form').addEventListener('click', resetForm);
+
+    document.getElementById('tenders-body').addEventListener('click', function(e) {
+      const btn = e.target;
+      if (btn.tagName !== 'BUTTON') return;
+
+      const action = btn.getAttribute('data-action');
+      const id = btn.getAttribute('data-id');
+      let tenders = loadTenders();
+      const tenderIndex = tenders.findIndex(t => t.id === id);
+      const tender = tenders[tenderIndex];
+      if (!tender) return;
+
+      if (action === 'edit') {
+        document.getElementById('tender-id').value = tender.id;
+        document.getElementById('title').value = tender.title;
+        document.getElementById('announce_date').value = tender.announce_date || '';
+        document.getElementById('org').value = tender.org;
+        document.getElementById('date').value = tender.date;
+        document.getElementById('time').value = tender.time;
+        document.getElementById('duration').value = tender.duration;
+        document.getElementById('guarantee').value = tender.guarantee;
+        document.getElementById('status').value = tender.status;
+        document.getElementById('samples').value = tender.samples;
+        document.getElementById('notes').value = tender.notes;
+        document.getElementById('form-title').textContent = 'تعديل مناقصة';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      if (action === 'delete') {
+        if (confirm('هل أنت متأكد من حذف هذه المناقصة؟')) {
+          tenders = tenders.filter(t => t.id !== id);
+          saveTenders(tenders);
+          renderTenders();
+          if (currentChecklistTenderId === id) {
+            currentChecklistTenderId = null;
+            document.getElementById('checklist-tender-title').textContent = 'لم يتم اختيار مناقصة بعد';
+            document.getElementById('checklist-body').innerHTML = '';
+          }
+        }
+      }
+
+      if (action === 'close') {
+        if (confirm('هل تريد إغلاق هذه المناقصة وتغيير حالتها إلى "مغلقة"؟')) {
+          tenders[tenderIndex].status = 'مغلقة';
+          saveTenders(tenders);
+          renderTenders();
+        }
+      }
+
+      if (action === 'checklist') {
+        currentChecklistTenderId = id;
+        document.getElementById('checklist-tender-title').textContent =
+          'المناقصة: ' + (tender.title || '') + ' — الجهة: ' + (tender.org || '');
+        renderChecklist();
+        document.getElementById('checklist-card').scrollIntoView({ behavior: 'smooth' });
+      }
+    });
+
+    document.getElementById('filter-status').addEventListener('change', renderTenders);
+    document.getElementById('search-text').addEventListener('input', renderTenders);
+    document.getElementById('clear-filters').addEventListener('click', () => {
+      document.getElementById('filter-status').value = '';
+      document.getElementById('search-text').value = '';
+      renderTenders();
+    });
+
+    function renderChecklist() {
+      const tbody = document.getElementById('checklist-body');
+      tbody.innerHTML = '';
+      if (!currentChecklistTenderId) return;
+
+      const allChecklists = loadChecklists();
+      const list = allChecklists[currentChecklistTenderId] || [];
+
+      list.forEach(item => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${item.section}</td>
+          <td>${item.title}</td>
+          <td>${item.owners}</td>
+          <td>${item.status}</td>
+          <td>
+            <input type="checkbox" data-action="toggle-done" data-id="${item.id}" ${item.done ? 'checked' : ''} />
+          </td>
+          <td>
+            <button class="btn-danger" data-action="delete-item" data-id="${item.id}">حذف</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    document.getElementById('checklist-form').addEventListener('submit', function(e) {
+      e.preventDefault();
+      if (!currentChecklistTenderId) {
+        alert('الرجاء اختيار مناقصة أولاً من خلال زر "تشيك ليست" في جدول المناقصات.');
+        return;
+      }
+
+      const section = document.getElementById('cl-section').value;
+      const title = document.getElementById('cl-title').value.trim();
+      const owners = document.getElementById('cl-owners').value.trim();
+      const status = document.getElementById('cl-status').value;
+
+      if (!title) {
+        alert('الرجاء إدخال البند / المهمة.');
+        return;
+      }
+
+      const allChecklists = loadChecklists();
+      const list = allChecklists[currentChecklistTenderId] || [];
+
+      const item = {
+        id: Date.now().toString(),
+        section,
+        title,
+        owners,
+        status,
+        done: status === 'مكتمل'
+      };
+
+      list.push(item);
+      allChecklists[currentChecklistTenderId] = list;
+      saveChecklists(allChecklists);
+
+      document.getElementById('cl-title').value = '';
+      document.getElementById('cl-owners').value = '';
+      document.getElementById('cl-status').value = 'قيد العمل';
+
+      renderChecklist();
+      renderTenders();
+    });
+
+    document.getElementById('checklist-body').addEventListener('click', function(e) {
+      const target = e.target;
+      const action = target.getAttribute('data-action');
+      if (!action) return;
+
+      if (!currentChecklistTenderId) return;
+      let allChecklists = loadChecklists();
+      let list = allChecklists[currentChecklistTenderId] || [];
+
+      if (action === 'delete-item') {
+        const id = target.getAttribute('data-id');
+        list = list.filter(i => i.id !== id);
+        allChecklists[currentChecklistTenderId] = list;
+        saveChecklists(allChecklists);
+        renderChecklist();
+        renderTenders();
+      }
+    });
+
+    document.getElementById('checklist-body').addEventListener('change', function(e) {
+      const target = e.target;
+      if (target.getAttribute('data-action') !== 'toggle-done') return;
+      if (!currentChecklistTenderId) return;
+
+      const id = target.getAttribute('data-id');
+      let allChecklists = loadChecklists();
+      let list = allChecklists[currentChecklistTenderId] || [];
+      const idx = list.findIndex(i => i.id === id);
+      if (idx >= 0) {
+        list[idx].done = target.checked;
+        if (target.checked && list[idx].status !== 'مكتمل') {
+          list[idx].status = 'مكتمل';
+        }
+        allChecklists[currentChecklistTenderId] = list;
+        saveChecklists(allChecklists);
+        renderChecklist();
+        renderTenders();
+      }
+    });
+
+    function createDailyReport() {
+      const filtered = getFilteredTenders();
+      const today = new Date();
+      const todayStr = today.toLocaleDateString('ar-EG');
+      const win = window.open('', '_blank');
+
+      let rows = '';
+      filtered.forEach(tender => {
+        rows += `
+          <tr>
+            <td>${tender.serial || ''}</td>
+            <td>${tender.org || ''}</td>
+            <td>${(tender.title || '').replace(/\n/g, '<br>')}</td>
+            <td>${tender.announce_date || ''}</td>
+            <td>${tender.date || ''}</td>
+            <td>${tender.time || ''}</td>
+            <td>${tender.duration || ''}</td>
+            <td>${tender.guarantee || ''}</td>
+            <td>${tender.status || ''}</td>
+            <td>${tender.samples || ''}</td>
+            <td>${tender.notes || ''}</td>
+          </tr>
+        `;
+      });
+
+      win.document.write(`
+        <!DOCTYPE html>
+        <html lang="ar" dir="rtl">
+        <head>
+          <meta charset="UTF-8" />
+          <title>تقرير المناقصات - ${todayStr}</title>
+          <style>
+            body {
+              font-family: system-ui, sans-serif;
+              padding: 20px;
+            }
+            h1, h3 {
+              text-align: center;
+              margin: 0 0 10px;
+            }
+            table {
+              width: 100%;
+              border-collapse: collapse;
+              font-size: 13px;
+              margin-top: 15px;
+            }
+            th, td {
+              border: 1px solid #000;
+              padding: 6px 8px;
+              text-align: right;
+            }
+            th {
+              background: #eee;
+            }
+            .meta {
+              margin-top: 10px;
+              text-align: center;
+            }
+          </style>
+        </head>
+        <body>
+          <h1>تقرير المناقصات اليومي</h1>
+          <h3>تاريخ التقرير: ${todayStr}</h3>
+          <div class="meta">
+            <span>عدد المناقصات في التقرير: ${filtered.length}</span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>الجهة</th>
+                <th>عنوان المناقصة</th>
+                <th>تاريخ الإعلان</th>
+                <th>تاريخ الإغلاق</th>
+                <th>الوقت</th>
+                <th>المدة (يوم)</th>
+                <th>الضمان</th>
+                <th>الحالة</th>
+                <th>عينات</th>
+                <th>ملاحظات</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows}
+            </tbody>
+          </table>
+          <script>
+            window.print();
+          <\/script>
+        </body>
+        </html>
+      `);
+
+      win.document.close();
+    }
+
+    document.getElementById('daily-report').addEventListener('click', createDailyReport);
+
+    // أول تحميل
+    renderTenders();
+  </script>
+</body>
+</html>

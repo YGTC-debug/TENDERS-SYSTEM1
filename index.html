@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>تسجيل الدخول - نظام المناقصات</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: #f5f5f5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    .card {
+      background: #fff;
+      padding: 24px 28px;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      width: 100%;
+      max-width: 360px;
+      text-align: center;
+    }
+    h1 {
+      font-size: 22px;
+      margin: 0 0 6px;
+    }
+    p.subtitle {
+      margin: 0 0 20px;
+      font-size: 13px;
+      color: #666;
+    }
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px 12px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      font-size: 14px;
+      margin-top: 8px;
+    }
+    button {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      font-size: 14px;
+      background: #007bff;
+      color: #fff;
+      margin-top: 12px;
+    }
+    .error {
+      color: #dc3545;
+      font-size: 12px;
+      margin-top: 8px;
+      min-height: 16px;
+    }
+    .hint {
+      font-size: 11px;
+      color: #777;
+      margin-top: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>تسجيل الدخول</h1>
+    <p class="subtitle">نظام متابعة المناقصات (محمي)</p>
+
+    <input id="pass" type="password" placeholder="أدخل كلمة المرور" />
+    <button onclick="login()">دخول</button>
+    <div id="msg" class="error"></div>
+
+    <div class="hint">
+      هذه الصفحة خاصة، كلمة المرور هي فقط للمخولين بالدخول.
+    </div>
+  </div>
+
+  <script>
+    const PASSWORD = "GHASSAN@2020";
+    const KEY = "tenders-auth-v1";
+
+    function login() {
+      const p = document.getElementById("pass").value;
+      const msg = document.getElementById("msg");
+      if (p === PASSWORD) {
+        localStorage.setItem(KEY, "ok");
+        window.location.href = "tenders.html";
+      } else {
+        msg.textContent = "كلمة المرور غير صحيحة";
+      }
+    }
+
+    document.getElementById("pass").addEventListener("keydown", function(e) {
+      if (e.key === "Enter") {
+        login();
+      }
+    });
+  </script>
+</body>
+</html>
